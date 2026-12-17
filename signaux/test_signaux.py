@@ -176,3 +176,16 @@ if __name__ == "__main__":
                 print("ÉCHEC", name, "->", repr(e)[:200])
     print(f"\n{'TOUS LES TESTS PASSENT' if not failed else str(failed) + ' TEST(S) EN ÉCHEC'}")
     raise SystemExit(1 if failed else 0)
+
+
+def test_panne_deriv_passage_saute_sans_planter():           # Deriv ne répond plus : pas d'erreur, bougies revérifiées ensuite
+    st = {"vu": {}}
+    def panne(reqs):
+        s.PANNE["deriv"] = True
+        return {}
+    s._fetch_all = panne
+    s.asyncio.run = lambda x: x
+    s.time.sleep = lambda x: None
+    found = s.run_once(dict(P), st, send=False, now=10 * 3600 + 30)
+    assert found == [] and st["vu"] == {}
+    s.PANNE["deriv"] = False

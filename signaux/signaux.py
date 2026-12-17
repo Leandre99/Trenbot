@@ -103,22 +103,48 @@ def save_state(st: dict) -> None:
 
 
 # ------------------------------------------------------------------ données Deriv
+PANNE = {"deriv": False}                                   # vrai si le dernier échange avec Deriv a échoué
+
+
 async def _fetch_all(requests: list[tuple[str, int]]) -> dict:
-    """Bougies pour plusieurs (code, granularité) sur une seule connexion."""
+    """Bougies pour plusieurs (code, granularité) sur une seule connexion.
+    Si Deriv ne répond plus (panne passagère), on s'arrête proprement avec ce qu'on a déjà reçu."""
+    PANNE["deriv"] = False
     out = {}
-    async with websockets.connect(WS_URL, open_timeout=20, close_timeout=5) as ws:
-        for n, (code, g) in enumerate(requests, start=1):
-            await ws.send(json.dumps({"ticks_history": code, "adjust_start_time": 1, "count": NB_BOUGIES,
-                                      "end": "latest", "granularity": g, "style": "candles", "req_id": n}))
-            while True:
-                resp = json.loads(await asyncio.wait_for(ws.recv(), 30))
-                if resp.get("req_id") == n:
-                    break
-            if "error" in resp:
-                log.warning("%s : %s", code, resp["error"].get("message"))
-                continue
-            out[(code, g)] = resp.get("candles", [])
+    erreurs = 0                                            # erreurs Deriv à la suite
+    try:
+        async with websockets.connect(WS_URL, open_timeout=20, close_timeout=5) as ws:
+            for n, (code, g) in enumerate(requests, start=1):
+                await ws.send(json.dumps({"ticks_history": code, "adjust_start_time": 1, "count": NB_BOUGIES,
+                                          "end": "latest", "granularity": g, "style": "candles", "req_id": n}))
+                while True:
+                    resp = json.loads(await asyncio.wait_for(ws.recv(), 30))
+                    if resp.get("req_id") == n:
+                        break
+                if "error" in resp:
+                    log.warning("%s : %s", code, resp["error"].get("message"))
+                    erreurs += 1
+                    if erreurs >= 3:                        # Deriv indisponible : inutile d'insister (il couperait la connexion)
+                        log.warning("Deriv ne répond plus : arrêt des demandes pour ce passage")
+                        PANNE["deriv"] = True
+                        break
+                    continue
+                erreurs = 0
+                out[(code, g)] = resp.get("candles", [])
+    except (websockets.exceptions.WebSocketException, OSError, asyncio.TimeoutError) as e:
+        log.warning("connexion Deriv interrompue : %s", e)
+        PANNE["deriv"] = True
     return out
+
+
+def fetch_data(requests: list[tuple[str, int]]) -> dict:
+    """Une demande à Deriv ; si rien n'arrive, un seul nouvel essai 20 s plus tard."""
+    data = asyncio.run(_fetch_all(requests))
+    if not data and PANNE["deriv"]:
+        log.warning("aucune donnée reçue de Deriv : nouvel essai dans 20 s")
+        time.sleep(20)
+        data = asyncio.run(_fetch_all(requests))
+    return data
 
 
 def candles(raw: list, g: int, now: float, en_cours: bool = False) -> pd.DataFrame:
@@ -312,7 +338,10 @@ def run_once(cfg: dict, st: dict, send: bool, units: list[str] | None = None, no
     if not units:
         return []
     reqs = [(code, GRAN[tf]) for tf in units for name, code in cfg["marches"].items() if tf in market_units(cfg, name)]
-    data = asyncio.run(_fetch_all(reqs))
+    data = fetch_data(reqs)
+    if not data and PANNE["deriv"]:
+        log.warning("Deriv indisponible : passage sauté, les bougies seront vérifiées au prochain passage")
+        return []
     found = []
     sent = st.setdefault("envoyes", {})
     live = not cfg.get("attendre_cloture", True)
@@ -342,7 +371,8 @@ def run_once(cfg: dict, st: dict, send: bool, units: list[str] | None = None, no
             if ok:
                 sent[key] = int(now)
             found.append((name, tf, sig))
-        st.setdefault("vu", {})[tf] = last_open
+        if any((code, g) in data for name, code in cfg["marches"].items() if tf in market_units(cfg, name)):
+            st.setdefault("vu", {})[tf] = last_open      # sans données pour cette unité, on la revérifiera au prochain passage
     for k in [k for k, v in sent.items() if now - v > 7 * 86400]:       # on oublie après une semaine
         del sent[k]
     return found
