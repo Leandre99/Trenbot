@@ -12,7 +12,7 @@ Il surveille les marchés et envoie des notifications en direct sur ton téléph
 - **Indices de Volatilité standard** :
   - Volatility 10 (`R_10`), 25 (`R_25`), 50 (`R_50`), 75 (`R_75`)
 - **Indices de Volatilité 1 seconde (1s)** :
-  - Volatility 10 (1s) (`1HZ10V`), 15 (1s) (`1HZ15V`), 50 (1s) (`1HZ50V`), 75 (1s) (`1HZ75V`)
+  - Volatility 15 (1s) (`1HZ15V`), 50 (1s) (`1HZ50V`), 75 (1s) (`1HZ75V`)
 
 *(Toutes les paires de devises Forex ont été retirées).*
 
