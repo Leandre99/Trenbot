@@ -8,6 +8,7 @@ Il surveille les marchés et envoie des notifications en direct sur ton téléph
 ## Marchés surveillés
 
 - **Or (XAU/USD)** : `frxXAUUSD`
+- **Bitcoin (BTC/USD)** : `cryBTCUSD`
 - **Step Index** : `stpRNG`
 - **Indices de Volatilité standard** :
   - Volatility 10 (`R_10`), 25 (`R_25`), 50 (`R_50`), 75 (`R_75`)

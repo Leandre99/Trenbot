@@ -43,7 +43,7 @@ log = logging.getLogger("signaux")
 DEFAULT = {
     # nom affiché -> code Deriv
     "marches": {
-        "Or": "frxXAUUSD",
+        "Or": "frxXAUUSD", "BTC/USD": "cryBTCUSD",
         "Step Index": "stpRNG",
         "Volatility 10": "R_10", "Volatility 25": "R_25", "Volatility 50": "R_50", "Volatility 75": "R_75",
         "Volatility 15 (1s)": "1HZ15V",
