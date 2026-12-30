@@ -21,11 +21,10 @@ const REGLAGES = {
     "Or": "frxXAUUSD",
     "Step Index": "stpRNG",
     "Volatility 10": "R_10", "Volatility 25": "R_25", "Volatility 50": "R_50", "Volatility 75": "R_75",
-    "Volatility 100": "R_100",
     "Volatility 10 (1s)": "1HZ10V", "Volatility 15 (1s)": "1HZ15V",
     "Volatility 50 (1s)": "1HZ50V", "Volatility 75 (1s)": "1HZ75V",
     // retirés le 30/12/2026 (plus de signaux) ; enlever le début de ligne pour les remettre
-    // "Volatility 25 (1s)": "1HZ25V", "Volatility 100 (1s)": "1HZ100V",
+    // "Volatility 100": "R_100", "Volatility 25 (1s)": "1HZ25V", "Volatility 100 (1s)": "1HZ100V",
   },
   // absents de l'API publique de Deriv : CAD/CHF, CAD/JPY, CHF/JPY, Volatility 150 (1s)
   unites: ["M15", "M30", "H1", "H4"],    // au choix : M5 M15 M30 H1 H4 D1
